@@ -1,0 +1,25 @@
+{
+  "name": "conf-bot",
+  "version": "1.0.0",
+  "description": "Slack conference concierge on the Claude Agent SDK — session Q&A via your event's conference MCP, live-fetched team coverage plan, note capture, daily digests, and persistent team memory. Configure everything in concierge.config.ts.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.1.0",
+    "@slack/web-api": "^7.18.0",
+    "@vercel/blob": "^2.6.0",
+    "@vercel/functions": "^2.0.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

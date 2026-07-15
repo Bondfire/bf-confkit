@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "//": "Cron schedules are UTC. Defaults = 7:45 & 17:15 US Eastern (11:45/21:15 UTC) — shift both to your event's timezone. Digests only fire on the dates in concierge.config.ts.",
+  "crons": [
+    { "path": "/api/cron/morning", "schedule": "45 11 * * *" },
+    { "path": "/api/cron/evening", "schedule": "15 21 * * *" }
+  ],
+  "functions": {
+    "api/**/*.ts": {
+      "maxDuration": 300
+    }
+  }
+}

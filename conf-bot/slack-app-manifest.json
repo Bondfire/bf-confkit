@@ -1,0 +1,45 @@
+{
+  "_comment": "Slack app manifest (JSON — the DEFAULT tab in Slack's 'Create New App → From a manifest' dialog; a YAML twin ships alongside if you've toggled). Create the app at https://api.slack.com/apps. Rename 'Concierge' to fit your persona. Deploy to Vercel FIRST, then replace YOUR-APP with your deployment domain — Slack validates the request_url on save (the endpoint answers the challenge once live with SLACK_SIGNING_SECRET set). Easiest order: create the app from this manifest, ignore the request_url error, grab the secrets, deploy, then fix the URL under Event Subscriptions. NOTE: agent_view (the modern Slack agent experience) requires a paid Slack plan; on a free plan, delete the agent_view block, the assistant:write scope, and the message.im/app_home_opened events — the channel experience works everywhere.",
+  "display_information": {
+    "name": "Concierge",
+    "description": "Conference concierge — session Q&A, team notes, daily digests",
+    "background_color": "#212121"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "Concierge",
+      "always_online": true
+    },
+    "agent_view": {
+      "agent_description": "Your team's conference concierge. Ask schedule and venue questions, find out who's covering which session, or check the coverage plan — in the team channel or right here in a DM."
+    }
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "app_mentions:read",
+        "chat:write",
+        "channels:history",
+        "groups:history",
+        "im:history",
+        "reactions:write",
+        "assistant:write"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "request_url": "https://YOUR-APP.vercel.app/api/slack/events",
+      "bot_events": [
+        "app_mention",
+        "message.channels",
+        "message.groups",
+        "message.im",
+        "app_home_opened"
+      ]
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}
