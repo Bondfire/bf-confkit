@@ -36,6 +36,32 @@ export async function removeReaction(channel: string, ts: string, name: string):
   await slack.reactions.remove({ channel, timestamp: ts, name }).catch(() => {});
 }
 
+// Workspace user directory (Slack ID → real name), cached per warm instance.
+// Requires the users:read scope; degrades gracefully (undefined) without it,
+// in which case the agent asks for identity instead of resolving it silently.
+let userDirCache: { text: string; at: number } | undefined;
+const USER_DIR_CACHE_MS = 60 * 60 * 1000;
+
+export async function getUserDirectory(): Promise<string | undefined> {
+  if (userDirCache && Date.now() - userDirCache.at < USER_DIR_CACHE_MS) {
+    return userDirCache.text;
+  }
+  try {
+    const res = await slack.users.list({ limit: 200 });
+    const lines = (res.members ?? [])
+      .filter((m) => !m.deleted && !m.is_bot && m.id !== "USLACKBOT")
+      .map(
+        (m) =>
+          `<@${m.id}> = ${m.profile?.real_name || m.profile?.display_name || m.name}`
+      );
+    if (lines.length === 0) return undefined;
+    userDirCache = { text: lines.join("\n"), at: Date.now() };
+    return userDirCache.text;
+  } catch {
+    return undefined; // missing users:read scope
+  }
+}
+
 /** Fetch prior messages in a thread as a plain-text transcript (for agent context). */
 export async function getThreadTranscript(
   channel: string,

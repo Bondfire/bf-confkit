@@ -3,6 +3,7 @@ import { z } from "zod";
 import { config } from "../concierge.config.js";
 import { getCoveragePlan, getLiveContext } from "./coverage.js";
 import { remember, recallAll, formatMemory } from "./memory.js";
+import { getUserDirectory } from "./slack.js";
 
 // Vercel functions have a read-only filesystem except /tmp — the Agent SDK
 // needs somewhere writable for its session/working files.
@@ -76,6 +77,15 @@ You may be given the team's session coverage plan (from their shared Google Doc)
     );
   }
 
+  parts.push(`ATTRIBUTION:
+Incoming messages are labeled "From <@USERID>:". That label is the authoritative sender — attribute confirmations, notes, and commitments to that Slack ID, never to whoever seems most likely from context. You may be given a SLACK USER DIRECTORY mapping IDs to real names — use it to resolve identity silently; never ask someone to confirm who they are when the directory (or your memory) already answers it. Only ask when a sender genuinely cannot be resolved. Never record information about a person based on a guess.`);
+
+  parts.push(`SCOPE MANAGEMENT:
+You have a limited number of tool-call turns per reply. For broad requests (for example, full descriptions and speaker bios across many sessions), do not attempt to fetch everything: batch what fits comfortably, deliver a complete answer for that batch, and offer to fetch the remainder in a follow-up. A complete answer for part of the request is better than an incomplete answer for all of it. Never end a reply with a preamble to work you have not done.`);
+
+  parts.push(`VOICE STANDARDS:
+No stage directions or narrated actions. No reflexive agreement when corrected — acknowledge briefly, correct the record, continue. Keep corrections to one clause.`);
+
   parts.push(`MEMORY:
 You have a mcp__memory__remember tool, and everything you've previously remembered is provided in context under "MEMORY". Save: confirmations (who has read the coverage plan, who finalized their notes), commitments and session swaps, name↔Slack-ID mappings as you learn them, and check-ins you've already delivered. Consult memory before nagging — never re-ask someone who already confirmed. When asked to run a check-in, cross-reference the team against memory and call out (in persona, kindly) who hasn't confirmed reading the plan or finalizing notes, and ask them to reply in the thread so you can log it.`);
 
@@ -105,12 +115,16 @@ export async function runAgent(
 ): Promise<string> {
   let text = "";
 
-  const [coverage, liveContext, memory] = await Promise.all([
+  const [coverage, liveContext, memory, userDir] = await Promise.all([
     getCoveragePlan(),
     getLiveContext(),
     recallAll(),
+    getUserDirectory(),
   ]);
   const parts: string[] = [];
+  if (userDir) {
+    parts.push(`SLACK USER DIRECTORY (ID → person; authoritative):\n${userDir}`);
+  }
   if (liveContext) {
     parts.push(`FIRM CONTEXT (live from the shared context doc):\n${liveContext}`);
   }
@@ -143,20 +157,37 @@ export async function runAgent(
       // Only the conference MCP + memory tools — no file/shell access.
       allowedTools: ["mcp__conference__*", "mcp__memory__*"],
       disallowedTools: ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"],
-      maxTurns: 12,
+      maxTurns: 24,
       permissionMode: "bypassPermissions",
     },
   });
 
+  let resultSubtype: string | undefined;
   for await (const message of stream) {
     if (message.type === "assistant") {
       for (const block of message.message.content) {
         if (block.type === "text") text = block.text;
       }
     }
-    if (message.type === "result" && message.subtype === "success" && message.result) {
-      text = message.result;
+    if (message.type === "result") {
+      resultSubtype = message.subtype;
+      if (message.subtype === "success" && message.result) {
+        text = message.result;
+      }
     }
+  }
+
+  // If the loop ended without a successful result (e.g. turn limit reached),
+  // the trailing text is typically mid-work narration ("Let me search...").
+  // Never post that — return a clear partial-completion message instead.
+  if (resultSubtype !== "success") {
+    const trailing = text.trimEnd();
+    const looksLikeAnswer = trailing.length > 200 && !trailing.endsWith(":");
+    return toSlackMrkdwn(
+      looksLikeAnswer
+        ? `${trailing}\n\n_That covers what fit in one pass — ask for the remainder and I'll continue from here._`
+        : "That request needs more lookups than fit in one pass. Split it into a smaller slice — one day, one track, or a few sessions — and I'll return complete details."
+    );
   }
 
   return toSlackMrkdwn(text);

@@ -1,6 +1,6 @@
 {
   "name": "conf-bot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Slack conference concierge on the Claude Agent SDK — session Q&A via your event's conference MCP, live-fetched team coverage plan, note capture, daily digests, and persistent team memory. Configure everything in concierge.config.ts.",
   "type": "module",
   "scripts": {

@@ -32,6 +32,7 @@ oauth_config:
   scopes:
     bot:
       - app_mentions:read # receive @mentions
+      - users:read # resolve Slack IDs to names (identity attribution)
       - chat:write # post answers and digests
       - channels:history # read notes + thread context (public channels)
       - groups:history # same, for private channels

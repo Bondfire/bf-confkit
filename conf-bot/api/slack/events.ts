@@ -85,7 +85,9 @@ async function handleMention(event: SlackEvent): Promise<void> {
       ? await getThreadTranscript(event.channel, event.thread_ts, event.ts)
       : undefined;
 
-    const text = await runAgent(prompt, { threadContext });
+    // Always tell the agent WHO is speaking — sender identity must be
+    // injected deterministically, never inferred by the model.
+    const text = await runAgent(`From <@${event.user}>: ${prompt}`, { threadContext });
     await say(text || "I couldn't come up with an answer — try rephrasing?");
   } catch (err) {
     console.error("Agent error:", err);
@@ -159,7 +161,9 @@ async function handleDm(event: SlackEvent): Promise<void> {
     const threadContext = event.thread_ts
       ? await getThreadTranscript(event.channel, event.thread_ts, event.ts)
       : undefined;
-    const text = await runAgent(event.text ?? "", { threadContext });
+    const text = await runAgent(`From <@${event.user}>: ${event.text ?? ""}`, {
+      threadContext,
+    });
     if (text) {
       await slack.chat.postMessage({
         channel: event.channel,
@@ -201,7 +205,9 @@ async function maybeHandleThreadReply(event: SlackEvent): Promise<void> {
       event.thread_ts,
       event.ts
     );
-    const text = await runAgent(event.text ?? "", { threadContext });
+    const text = await runAgent(`From <@${event.user}>: ${event.text ?? ""}`, {
+      threadContext,
+    });
     if (text) {
       await slack.chat.postMessage({
         channel: event.channel,
