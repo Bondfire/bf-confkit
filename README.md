@@ -4,6 +4,8 @@
 
 *Dot — the conf-bot deployment we ran at Shopify's dot dev 2026, built on the official conference MCP Shopify published for attendees. One question gets the schedule, the coverage plan, and the reason you're in the room.*
 
+## Executive summary
+
 Treat conference attendance like a delivery project — outcomes, staffing, a coverage plan, and a debrief that ships artifacts. bf-confkit packages that operating system in three pieces:
 
 | Piece | What it is | When you use it |
