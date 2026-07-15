@@ -1,10 +1,10 @@
 # bf-confkit
 
-Treat conference attendance like a delivery project — outcomes, staffing, a coverage plan, and a debrief that ships artifacts. bf-confkit packages that operating system in three pieces:
-
 <img src="docs/dot-demo.png" alt="Dot, a conf-bot deployment, answering a team member in Slack: it resolves a slot conflict between two overlapping sessions using the team's coverage plan — times, rooms, primary/secondary assignments, and the open prompt each person carries in." width="640">
 
 *Dot — the conf-bot deployment we ran at Shopify's dot dev 2026, built on the official conference MCP Shopify published for attendees. One question gets the schedule, the coverage plan, and the reason you're in the room.*
+
+Treat conference attendance like a delivery project — outcomes, staffing, a coverage plan, and a debrief that ships artifacts. bf-confkit packages that operating system in three pieces:
 
 | Piece | What it is | When you use it |
 |---|---|---|
