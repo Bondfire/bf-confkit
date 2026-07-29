@@ -1,5 +1,31 @@
 # Changelog
 
+## v1.2.0 — 2026-07-28
+
+Note retrieval. Captured notes are now readable by the agent, which makes the archive useful after the event — the point at which a conference agent earns its keep.
+
+### Problem
+
+Notes were write-only from the agent's perspective: the `note:` handler persisted them, and the evening recap read a single day's worth, but the agent had no way to query the archive. Asked to compile or search notes after the event, it correctly observed they weren't in its context and incorrectly concluded they were unavailable — then asked the team to paste them back. No data was ever lost; it was purely a missing retrieval path.
+
+### Solution
+
+- **`retrieve_notes` tool** — the agent can query the archive by date, author, keyword, or any combination; omitting filters returns everything. The tool description instructs the agent never to claim notes are unavailable without calling it first. (`conf-bot/src/agent.ts`)
+
+- **Archive awareness in context** — every prompt now opens with archive status (note count, dates covered, contributor count), and a `NOTES ARCHIVE` prompt section directs the agent to retrieve rather than ask, including guidance for "organize by session and person" requests. (`conf-bot/src/agent.ts`, `conf-bot/src/notes.ts`)
+
+- **`export notes` command** — a deterministic full dump grouped by day then author, auto-chunked under Slack's message limit, with no model involvement. A complete, copy-paste-ready archive is always one command away regardless of agent behavior. (`conf-bot/api/slack/events.ts`, `conf-bot/src/notes.ts`)
+
+- Docs updated (README, QUICKSTART, SETUP) to cover post-event retrieval and the new command.
+
+### Design principle
+
+Storage without retrieval is not memory. Any data the agent writes should have a corresponding tool for reading it back, and the agent should be told in-prompt that the store exists — otherwise it will reason from its context window alone and conclude the data is gone.
+
+### Upgrade notes
+
+Pull v1.2.0 and redeploy. No configuration or scope changes required; existing note archives are read as-is.
+
 ## v1.1.0 — 2026-07-15
 
 Reliability and identity patch, based on production use at DotDev 2026.

@@ -1,7 +1,14 @@
 import { waitUntil } from "@vercel/functions";
 import { runAgent } from "../../src/agent.js";
 import { config } from "../../concierge.config.js";
-import { addNote, getNotes, eventDate } from "../../src/notes.js";
+import {
+  addNote,
+  getNotes,
+  getAllNotes,
+  formatNotesForExport,
+  chunkForSlack,
+  eventDate,
+} from "../../src/notes.js";
 import { postMorningDigest, postEveningRecap, postCheckIn } from "../../src/digest.js";
 import {
   slack,
@@ -68,6 +75,20 @@ async function handleMention(event: SlackEvent): Promise<void> {
   if (/^digest now$/i.test(prompt)) return postMorningDigest(CHANNEL);
   if (/^recap now$/i.test(prompt)) return postEveningRecap(CHANNEL);
   if (/^check in$/i.test(prompt)) return postCheckIn(CHANNEL);
+  // Deterministic full export — no model involved, so it cannot fail to find notes.
+  if (/^(export notes|all notes)$/i.test(prompt)) {
+    const all = await getAllNotes();
+    if (all.length === 0) {
+      await say("No notes captured yet.");
+      return;
+    }
+    const chunks = chunkForSlack(formatNotesForExport(all));
+    const header = `*All captured notes* (${all.length} total)\n\n`;
+    for (const [i, chunk] of chunks.entries()) {
+      await say(i === 0 ? header + chunk : chunk);
+    }
+    return;
+  }
   if (/^notes today$/i.test(prompt)) {
     const notes = await getNotes(eventDate());
     await say(
