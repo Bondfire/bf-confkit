@@ -37,7 +37,9 @@ Vercel Cron ──► api/cron/{morning,evening}.ts  (conference days only)
 
 Stateless by design: serverless invocations share nothing, so thread context comes from the Slack thread itself, and persistence is two small JSON blobs.
 
-One design principle worth knowing: **scheduled behaviors gate on event dates; user-invoked behaviors never do.** Crons check `config.event.dates` (in the event's timezone) and skip quietly off-schedule; manual commands (`digest now`, `recap now`, `check in`, `notes today`) always work, so you can test and demo any day.
+One design principle worth knowing: **scheduled behaviors gate on event dates; user-invoked behaviors never do.** Crons check `config.event.dates` (in the event's timezone) and skip quietly off-schedule; manual commands (`digest now`, `recap now`, `check in`, `notes today`, `export notes`) always work, so you can test and demo any day.
+
+**Notes are retrievable, not just captured.** The agent has a `retrieve_notes` tool (filter by date, author, or keyword — or omit filters for the whole archive) and is told in-prompt that the archive exists, so post-event questions like "organize all notes by session and person" work rather than producing an apology. `export notes` gives a deterministic, copy-paste-ready dump grouped by day and person, with no model involvement.
 
 ## Part of ConfKit
 

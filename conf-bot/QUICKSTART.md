@@ -41,7 +41,10 @@ In the channel:
 - `@Concierge what's the keynote time?` — Q&A (grounded in the conference MCP if configured)
 - `@Concierge where should I be at 2pm?` — coverage-plan answers
 - `note: the checkout API deprecation is real, Q1 2027` — ✅ captured, attributed, recap'd at day's end
-- `@Concierge digest now` / `recap now` / `check in` / `notes today` — manual triggers, which work any day — see below
+- `@Concierge organize all notes by session and person` — retrieval: the agent reads the full note archive and compiles it
+- `@Concierge digest now` / `recap now` / `check in` / `notes today` / `export notes` — manual triggers, which work any day — see below
+
+**After the event, the archive is the product.** Every captured note stays retrievable: ask the agent to compile, organize, or search them ("what did we learn about POS?", "everything Kenny noted"), or use `export notes` for a deterministic dump grouped by day and person, formatted for copy-paste into a debrief doc.
 
 **Scheduling rule of thumb:** scheduled behaviors gate on event dates; user-invoked behaviors never do. The crons fire daily but post only on the dates in `concierge.config.ts` — deployments typically go live days before the event, and nobody wants a "zero notes today" nag before day one. Manual commands are intentionally ungated so testing and demos work any day.
 

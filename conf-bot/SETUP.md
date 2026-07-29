@@ -127,6 +127,7 @@ the conference.
 2. `@<Agent> where should I be at 2pm on day one?` → coverage-plan answer (if doc configured)
 3. `note: testing the note pipeline` → ✅ reaction appears
 4. `@<Agent> notes today` → the test note is listed
+5. `@<Agent> export notes` → the full archive, grouped by day and person (this also confirms retrieval works, which is what post-event compilation depends on)
 5. `@<Agent> digest now` → morning digest posts, per-person assignments present
 6. `@<Agent> recap now` → evening recap posts, test note attributed
 7. `@<Agent> check in` → roll call posts; reply "I've read the plan" in its

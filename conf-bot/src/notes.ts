@@ -51,3 +51,77 @@ export async function addNote(note: Omit<Note, "date">): Promise<void> {
 export async function getNotes(date: string): Promise<Note[]> {
   return (await load()).filter((n) => n.date === date);
 }
+
+/** Every note ever captured, oldest first. */
+export async function getAllNotes(): Promise<Note[]> {
+  return load();
+}
+
+/** Filtered retrieval: any combination of date, author (Slack ID), keyword. */
+export async function findNotes(opts: {
+  date?: string;
+  user?: string;
+  query?: string;
+}): Promise<Note[]> {
+  const q = opts.query?.toLowerCase();
+  return (await load()).filter(
+    (n) =>
+      (!opts.date || n.date === opts.date) &&
+      (!opts.user || n.user === opts.user.replace(/[<@>]/g, "")) &&
+      (!q || n.text.toLowerCase().includes(q))
+  );
+}
+
+/**
+ * Compact archive stats, injected into every prompt so the agent always
+ * knows notes exist and can be retrieved (rather than assuming they're lost).
+ */
+export async function notesSummary(): Promise<
+  { count: number; dates: string[]; authors: string[] } | undefined
+> {
+  const all = await load();
+  if (all.length === 0) return undefined;
+  return {
+    count: all.length,
+    dates: [...new Set(all.map((n) => n.date))].sort(),
+    authors: [...new Set(all.map((n) => n.user))],
+  };
+}
+
+/** Deterministic, copy-paste-friendly export grouped by day then author. */
+export function formatNotesForExport(notes: Note[]): string {
+  const byDate = new Map<string, Note[]>();
+  for (const n of notes) {
+    byDate.set(n.date, [...(byDate.get(n.date) ?? []), n]);
+  }
+  const sections: string[] = [];
+  for (const date of [...byDate.keys()].sort()) {
+    const dayNotes = byDate.get(date)!;
+    const byUser = new Map<string, Note[]>();
+    for (const n of dayNotes) {
+      byUser.set(n.user, [...(byUser.get(n.user) ?? []), n]);
+    }
+    const lines = [`*${date}*`];
+    for (const [user, userNotes] of byUser) {
+      lines.push(`_<@${user}>_`);
+      for (const n of userNotes) lines.push(`• ${n.text}`);
+    }
+    sections.push(lines.join("\n"));
+  }
+  return sections.join("\n\n");
+}
+
+/** Split a long export into Slack-safe chunks, breaking on section boundaries. */
+export function chunkForSlack(body: string, limit = 3500): string[] {
+  const chunks: string[] = [];
+  let current = "";
+  for (const section of body.split("\n\n")) {
+    if ((current + section).length > limit) {
+      if (current.trim()) chunks.push(current.trimEnd());
+      current = "";
+    }
+    current += section + "\n\n";
+  }
+  if (current.trim()) chunks.push(current.trimEnd());
+  return chunks;
+}
