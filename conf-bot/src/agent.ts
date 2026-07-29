@@ -3,6 +3,7 @@ import { z } from "zod";
 import { config } from "../concierge.config.js";
 import { getCoveragePlan, getLiveContext } from "./coverage.js";
 import { remember, recallAll, formatMemory } from "./memory.js";
+import { findNotes, notesSummary } from "./notes.js";
 import { getUserDirectory } from "./slack.js";
 
 // Vercel functions have a read-only filesystem except /tmp — the Agent SDK
@@ -29,6 +30,41 @@ const memoryServer = createSdkMcpServer({
       async (args) => {
         await remember(args.text, args.about);
         return { content: [{ type: "text", text: "Remembered." }] };
+      }
+    ),
+    tool(
+      "retrieve_notes",
+      "Read notes the team captured with the `note:` command. Every note ever captured is stored and retrievable — call this whenever someone asks about notes, wants them compiled/organized/summarized, or asks what was learned in a session or by a person. Omit all filters to retrieve the complete archive. NEVER tell someone you don't have their notes without calling this first.",
+      {
+        date: z
+          .string()
+          .optional()
+          .describe("Filter to one day, YYYY-MM-DD (event timezone)"),
+        user: z
+          .string()
+          .optional()
+          .describe("Filter to one author's Slack ID, e.g. U01234 or <@U01234>"),
+        query: z
+          .string()
+          .optional()
+          .describe("Case-insensitive keyword filter on note text"),
+      },
+      async (args) => {
+        const notes = await findNotes(args);
+        if (notes.length === 0) {
+          return {
+            content: [{ type: "text", text: "No notes matched those filters." }],
+          };
+        }
+        const body = notes
+          .map(
+            (n) =>
+              `[${n.date}] <@${n.user}>: ${n.text}${n.permalink ? ` (${n.permalink})` : ""}`
+          )
+          .join("\n");
+        return {
+          content: [{ type: "text", text: `${notes.length} note(s):\n${body}` }],
+        };
       }
     ),
   ],
@@ -80,6 +116,9 @@ You may be given the team's session coverage plan (from their shared Google Doc)
   parts.push(`ATTRIBUTION:
 Incoming messages are labeled "From <@USERID>:". That label is the authoritative sender — attribute confirmations, notes, and commitments to that Slack ID, never to whoever seems most likely from context. You may be given a SLACK USER DIRECTORY mapping IDs to real names — use it to resolve identity silently; never ask someone to confirm who they are when the directory (or your memory) already answers it. Only ask when a sender genuinely cannot be resolved. Never record information about a person based on a guess.`);
 
+  parts.push(`NOTES ARCHIVE:
+Every note the team captured with \`note:\` is stored permanently and retrievable via mcp__memory__retrieve_notes (filter by date, author, or keyword; omit filters for everything). When someone asks you to compile, organize, summarize, or search the notes — including requests spanning the entire event — call that tool and answer from the results. Never claim you lack the notes, never ask anyone to paste notes back to you, and never say they aren't in your context: the archive is one tool call away. For "organize by session and person" requests, retrieve everything, infer the session each note belongs to from its content and the coverage plan, and format the result for easy copy-paste.`);
+
   parts.push(`SCOPE MANAGEMENT:
 You have a limited number of tool-call turns per reply. For broad requests (for example, full descriptions and speaker bios across many sessions), do not attempt to fetch everything: batch what fits comfortably, deliver a complete answer for that batch, and offer to fetch the remainder in a follow-up. A complete answer for part of the request is better than an incomplete answer for all of it. Never end a reply with a preamble to work you have not done.`);
 
@@ -115,13 +154,19 @@ export async function runAgent(
 ): Promise<string> {
   let text = "";
 
-  const [coverage, liveContext, memory, userDir] = await Promise.all([
+  const [coverage, liveContext, memory, userDir, notesInfo] = await Promise.all([
     getCoveragePlan(),
     getLiveContext(),
     recallAll(),
     getUserDirectory(),
+    notesSummary(),
   ]);
   const parts: string[] = [];
+  if (notesInfo) {
+    parts.push(
+      `NOTES ARCHIVE STATUS: ${notesInfo.count} note(s) stored, covering ${notesInfo.dates.join(", ")}, from ${notesInfo.authors.length} contributor(s). Retrieve them with mcp__memory__retrieve_notes.`
+    );
+  }
   if (userDir) {
     parts.push(`SLACK USER DIRECTORY (ID → person; authoritative):\n${userDir}`);
   }
